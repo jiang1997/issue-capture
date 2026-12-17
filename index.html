@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>快速记 Issue · notes</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #172d25;
+      background: #edf3ee;
+      line-height: 1.5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 32px, 660px); margin: clamp(24px, 8vh, 88px) auto; }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    header { padding-bottom: 12px; border-bottom: 1px solid #b9cbbf; }
+    a { color: #225b43; text-underline-offset: 4px; }
+    h1 { font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1.15; margin: 26px 0 8px; letter-spacing: -.04em; }
+    p { margin: 0 0 26px; color: #405e50; }
+    form { padding: clamp(16px, 4vw, 30px); border: 1px solid #c7d6cc; background: #fff; border-radius: 16px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+    legend, label { font-weight: 650; }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 22px; }
+    .choices label { position: relative; cursor: pointer; }
+    .choices input { position: absolute; opacity: 0; }
+    .choices span { display: block; border-radius: 8px; padding: 8px 13px; background: #f0f4f1; }
+    .choices input:checked + span { background: #d9eee1; color: #174c35; box-shadow: inset 0 0 0 1px #4e8a6b; }
+    :focus-visible, .choices input:focus-visible + span { outline: 2px solid #286d50; outline-offset: 3px; }
+    .field { display: grid; gap: 7px; margin-bottom: 16px; }
+    input:not([type="radio"]), textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #aebfb4;
+      border-radius: 8px;
+      color: inherit;
+      background: #fff;
+      font: inherit;
+    }
+    textarea { resize: vertical; }
+    small { color: #4b6558; }
+    footer { margin-top: 20px; }
+    button, .action {
+      display: inline-block;
+      background: #225b43;
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .action { text-decoration: none; margin-top: 6px; }
+    button:hover, .action:hover { background: #174831; }
+    #manual { border-top: 1px solid #c7d6cc; margin-top: 18px; padding-top: 14px; }
+    #manual p { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <strong>jiang1997/notes</strong>
+      <a href="https://github.com/jiang1997/notes/issues">查看 Issues ↗</a>
+    </header>
+    <h1>快速记 Issue</h1>
+    <p>记下内容，再到 GitHub 确认提交。</p>
+    <noscript><p>请启用 JavaScript，或直接<a href="https://github.com/jiang1997/notes/issues/new">前往 GitHub 新建 Issue</a>。</p></noscript>
+    <form id="composer" hidden>
+      <fieldset>
+        <legend>类型</legend>
+        <div class="choices">
+          <label><input type="radio" name="kind" value="note" checked><span>随手记</span></label>
+          <label><input type="radio" name="kind" value="bug"><span>技术问题</span></label>
+          <label><input type="radio" name="kind" value="link"><span>收藏链接</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="title">标题</label>
+        <input id="title" name="title" maxlength="256" aria-describedby="title-hint">
+        <small id="title-hint"></small>
+      </div>
+      <fieldset data-kind="note">
+        <div class="field">
+          <label for="note">内容</label>
+          <textarea id="note" name="note" rows="7" placeholder="记下想法、待办或观察" required></textarea>
+        </div>
+      </fieldset>
+      <fieldset data-kind="bug" hidden disabled>
+        <div class="field">
+          <label for="symptom">现象</label>
+          <textarea id="symptom" name="symptom" rows="3" required></textarea>
+        </div>
+        <div class="field">
+          <label for="steps">复现步骤 <small>（可选）</small></label>
+          <textarea id="steps" name="steps" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="expected">预期结果 <small>（可选）</small></label>
+          <textarea id="expected" name="expected" rows="2"></textarea>
+        </div>
+      </fieldset>
+      <fieldset data-kind="link" hidden disabled>
+        <div class="field">
+          <label for="link">链接</label>
+          <input id="link" name="link" type="url" placeholder="https://" required>
+        </div>
+        <div class="field">
+          <label for="comment">备注 <small>（可选）</small></label>
+          <textarea id="comment" name="comment" rows="4"></textarea>
+        </div>
+      </fieldset>
+      <footer>
+        <small id="storage-status" role="status"></small>
+        <button type="submit">打开 GitHub 草稿 ↗</button>
+      </footer>
+      <section id="manual" hidden>
+        <p id="manual-message"></p>
+        <div class="field" id="manual-body">
+          <label for="copy-body">可复制的 Markdown 正文</label>
+          <textarea id="copy-body" rows="5" readonly></textarea>
+        </div>
+        <a id="manual-link" class="action" target="_blank" rel="noopener noreferrer">打开 GitHub 草稿 ↗</a>
+      </section>
+    </form>
+  </main>
+  <script>
+    const issueUrl = 'https://github.com/jiang1997/notes/issues/new';
+    const storageKey = 'jiang1997/notes:issue-drafts:v1';
+    const form = document.querySelector('#composer');
+    const title = form.elements.title;
+    const sections = [...form.querySelectorAll('[data-kind]')];
+    const titleHint = document.querySelector('#title-hint');
+    const storageStatus = document.querySelector('#storage-status');
+    const manual = document.querySelector('#manual');
+    const manualLink = document.querySelector('#manual-link');
+    const drafts = { note: {}, bug: {}, link: {} };
+    let kind = 'note';
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      for (const section of sections) {
+        const key = section.dataset.kind;
+        const fields = ['title', ...Array.from(section.elements, field => field.name)];
+        for (const name of fields) {
+          if (typeof saved?.drafts?.[key]?.[name] === 'string') {
+            drafts[key][name] = saved.drafts[key][name];
+          }
+        }
+        if (saved?.kind === key) kind = key;
+      }
+    } catch {
+      // Storage can be unavailable when a browser opens a local file.
+    }
+
+    function showDraft() {
+      form.elements.kind.value = kind;
+      title.value = drafts[kind].title ?? '';
+      title.required = kind === 'bug';
+      title.setCustomValidity('');
+      titleHint.textContent = {
+        note: '留空时使用今天的日期。',
+        bug: '用一句话描述问题。',
+        link: '留空时使用链接的域名。'
+      }[kind];
+      for (const section of sections) {
+        section.hidden = section.dataset.kind !== kind;
+        section.disabled = section.hidden;
+        if (!section.hidden) {
+          for (const field of section.elements) field.value = drafts[kind][field.name] ?? '';
+        }
+      }
+      form.elements.link.setCustomValidity('');
+      manual.hidden = true;
+    }
+
+    function saveDraft() {
+      const activeSection = sections.find(section => section.dataset.kind === kind);
+      drafts[kind].title = title.value;
+      for (const field of activeSection.elements) drafts[kind][field.name] = field.value;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ kind, drafts }));
+        storageStatus.textContent = '草稿已保存在当前浏览器';
+      } catch {
+        storageStatus.textContent = '草稿仅保留在当前页面';
+      }
+    }
+
+    function localDate() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${now.getFullYear()}-${month}-${day}`;
+    }
+
+    form.addEventListener('input', event => {
+      if (event.target.name === 'kind') {
+        saveDraft();
+        kind = form.elements.kind.value;
+        showDraft();
+      }
+      event.target.setCustomValidity('');
+      manual.hidden = true;
+      saveDraft();
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      saveDraft();
+      const draft = drafts[kind];
+      let heading = title.value.trim();
+      let body;
+
+      if (kind === 'note') {
+        heading ||= `${localDate()} 随手记`;
+        body = draft.note?.trim();
+      } else if (kind === 'bug') {
+        if (!heading) {
+          title.setCustomValidity('请输入技术问题的标题。');
+          title.reportValidity();
+          return;
+        }
+        const fields = [['现象', draft.symptom], ['复现步骤', draft.steps], ['预期结果', draft.expected]];
+        body = fields.filter(([, value]) => value?.trim())
+          .map(([label, value]) => `## ${label}\n\n${value.trim()}`).join('\n\n');
+      } else {
+        const link = new URL(form.elements.link.value);
+        if (link.protocol !== 'https:' && link.protocol !== 'http:') {
+          form.elements.link.setCustomValidity('请输入以 https:// 或 http:// 开头的链接。');
+          form.elements.link.reportValidity();
+          return;
+        }
+        heading ||= link.hostname;
+        body = [link.href, draft.comment?.trim()].filter(Boolean).join('\n\n');
+      }
+
+      const requiredField = kind === 'note' ? form.elements.note : form.elements.symptom;
+      if (!body || (kind === 'bug' && !requiredField.value.trim())) {
+        requiredField.setCustomValidity('请输入内容。');
+        requiredField.reportValidity();
+        return;
+      }
+
+      const url = new URL(issueUrl);
+      url.searchParams.set('title', heading);
+      url.searchParams.set('body', body);
+
+      // Long encoded URLs can fail before GitHub receives the form.
+      const longBody = url.href.length > 7500;
+      if (longBody) url.searchParams.delete('body');
+      manualLink.href = url.href;
+      document.querySelector('#manual-body').hidden = !longBody;
+      document.querySelector('#copy-body').value = body;
+      document.querySelector('#manual-message').textContent = longBody
+        ? '正文较长。请复制下方正文，再打开 GitHub 粘贴。'
+        : 'GitHub 草稿已在新标签页打开。也可以用下方链接重新打开。';
+      if (!longBody) window.open(url.href, '_blank', 'noopener,noreferrer');
+      manual.hidden = false;
+      if (longBody) document.querySelector('#copy-body').focus();
+    });
+
+    showDraft();
+    form.hidden = false;
+    saveDraft();
+  </script>
+</body>
+</html>
