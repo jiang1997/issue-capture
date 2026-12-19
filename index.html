@@ -30,7 +30,16 @@
     .choices input:checked + span { background: #d9eee1; color: #174c35; box-shadow: inset 0 0 0 1px #4e8a6b; }
     :focus-visible, .choices input:focus-visible + span { outline: 2px solid #286d50; outline-offset: 3px; }
     .field { display: grid; gap: 7px; margin-bottom: 16px; }
-    input:not([type="radio"]), textarea {
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .checkbox-field input { width: auto; accent-color: #225b43; cursor: pointer; }
+    input:not([type="radio"]):not([type="checkbox"]), textarea {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid #aebfb4;
@@ -112,6 +121,10 @@
           <textarea id="comment" name="comment" rows="4"></textarea>
         </div>
       </fieldset>
+      <label class="checkbox-field">
+        <input id="to-vault" name="toVault" type="checkbox">
+        <span>待 AI 整理进仓库 <small>（附加 <code>to-vault</code> 标签）</small></span>
+      </label>
       <footer>
         <small id="storage-status" role="status"></small>
         <button type="submit">打开 GitHub 草稿 ↗</button>
@@ -129,8 +142,10 @@
   <script>
     const issueUrl = 'https://github.com/jiang1997/notes/issues/new';
     const storageKey = 'jiang1997/notes:issue-drafts:v1';
+    const labelByKind = { note: 'memo', bug: 'debug', link: 'link' };
     const form = document.querySelector('#composer');
     const title = form.elements.title;
+    const toVault = form.elements.toVault;
     const sections = [...form.querySelectorAll('[data-kind]')];
     const titleHint = document.querySelector('#title-hint');
     const storageStatus = document.querySelector('#storage-status');
@@ -149,6 +164,9 @@
             drafts[key][name] = saved.drafts[key][name];
           }
         }
+        if (typeof saved?.drafts?.[key]?.toVault === 'boolean') {
+          drafts[key].toVault = saved.drafts[key].toVault;
+        }
         if (saved?.kind === key) kind = key;
       }
     } catch {
@@ -158,12 +176,13 @@
     function showDraft() {
       form.elements.kind.value = kind;
       title.value = drafts[kind].title ?? '';
+      toVault.checked = Boolean(drafts[kind].toVault);
       title.required = kind === 'bug';
       title.setCustomValidity('');
       titleHint.textContent = {
-        note: '留空时使用今天的日期。',
+        note: '建议写关键词方便日后搜索；留空时使用今天的日期。',
         bug: '用一句话描述问题。',
-        link: '留空时使用链接的域名。'
+        link: '建议写关键词方便日后搜索；留空时使用链接的域名。'
       }[kind];
       for (const section of sections) {
         section.hidden = section.dataset.kind !== kind;
@@ -179,6 +198,7 @@
     function saveDraft() {
       const activeSection = sections.find(section => section.dataset.kind === kind);
       drafts[kind].title = title.value;
+      drafts[kind].toVault = toVault.checked;
       for (const field of activeSection.elements) drafts[kind][field.name] = field.value;
       try {
         localStorage.setItem(storageKey, JSON.stringify({ kind, drafts }));
@@ -244,7 +264,10 @@
       }
 
       const url = new URL(issueUrl);
+      const labels = [labelByKind[kind]];
+      if (toVault.checked) labels.push('to-vault');
       url.searchParams.set('title', heading);
+      url.searchParams.set('labels', labels.join(','));
       url.searchParams.set('body', body);
 
       // Long encoded URLs can fail before GitHub receives the form.
